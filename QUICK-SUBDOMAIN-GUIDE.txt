@@ -1,0 +1,150 @@
+═══════════════════════════════════════════════════════════════
+  📋 QUICK SUBDOMAIN DEPLOYMENT GUIDE - HOSTINGER
+═══════════════════════════════════════════════════════════════
+
+🎯 GOAL: Deploy to todo.yourdomain.com
+
+═══════════════════════════════════════════════════════════════
+STEP 1: CREATE SUBDOMAIN IN HOSTINGER
+═══════════════════════════════════════════════════════════════
+
+1. Login to Hostinger hPanel
+2. Go to: Domains → DNS Zone Editor
+3. Add A Record:
+   - Type: A
+   - Name: todo
+   - Points to: YOUR_VPS_IP_ADDRESS
+   - TTL: 14400
+4. Click Save
+
+Wait 5-15 minutes for DNS to propagate.
+
+═══════════════════════════════════════════════════════════════
+STEP 2: CONNECT TO YOUR VPS
+═══════════════════════════════════════════════════════════════
+
+ssh root@YOUR_VPS_IP
+
+═══════════════════════════════════════════════════════════════
+STEP 3: UPLOAD YOUR CODE
+═══════════════════════════════════════════════════════════════
+
+Option A - Using Git:
+  cd /var/www
+  git clone https://github.com/yourusername/todolist.git
+  cd todolist
+
+Option B - Using SFTP:
+  Use FileZilla or WinSCP to upload files to /var/www/todolist
+
+═══════════════════════════════════════════════════════════════
+STEP 4: RUN AUTOMATED SETUP
+═══════════════════════════════════════════════════════════════
+
+cd /var/www/todolist
+chmod +x setup-subdomain.sh
+sudo ./setup-subdomain.sh todo.yourdomain.com
+
+═══════════════════════════════════════════════════════════════
+STEP 5: CONFIGURE ENVIRONMENT
+═══════════════════════════════════════════════════════════════
+
+nano .env
+
+Update with your MongoDB Atlas connection:
+  MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/todolist
+  JWT_SECRET=your_random_secret_here
+  PORT=5000
+  NODE_ENV=production
+
+Save: Ctrl+O, Enter, Ctrl+X
+
+═══════════════════════════════════════════════════════════════
+STEP 6: RESTART APPLICATION
+═══════════════════════════════════════════════════════════════
+
+pm2 restart todolist
+
+═══════════════════════════════════════════════════════════════
+STEP 7: SETUP SSL (HTTPS)
+═══════════════════════════════════════════════════════════════
+
+sudo certbot --nginx -d todo.yourdomain.com
+
+Follow prompts:
+  - Enter email
+  - Agree to terms
+  - Choose: Redirect HTTP to HTTPS
+
+═══════════════════════════════════════════════════════════════
+STEP 8: TEST YOUR APP
+═══════════════════════════════════════════════════════════════
+
+Open browser: https://todo.yourdomain.com
+
+✅ You should see your Todo List login page!
+
+═══════════════════════════════════════════════════════════════
+🔧 USEFUL COMMANDS
+═══════════════════════════════════════════════════════════════
+
+Check app status:
+  pm2 status
+  pm2 logs todolist
+
+Restart app:
+  pm2 restart todolist
+
+Update app:
+  cd /var/www/todolist
+  git pull
+  npm install
+  pm2 restart todolist
+
+Check Nginx:
+  sudo systemctl status nginx
+  sudo nginx -t
+
+View logs:
+  pm2 logs todolist
+  sudo tail -f /var/log/nginx/todo.yourdomain.com.error.log
+
+═══════════════════════════════════════════════════════════════
+🐛 TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════
+
+Subdomain not loading?
+  → Check DNS: https://dnschecker.org
+  → Verify A record points to correct IP
+  → Wait 15 minutes for DNS propagation
+
+502 Bad Gateway?
+  → Check: pm2 status
+  → Check: pm2 logs todolist
+  → Restart: pm2 restart todolist
+
+Can't connect to MongoDB?
+  → Check .env file has correct MONGODB_URI
+  → In MongoDB Atlas: Allow IP 0.0.0.0/0 (Network Access)
+  → Test connection string
+
+SSL not working?
+  → Make sure DNS is propagated first
+  → Run: sudo certbot renew --dry-run
+  → Check firewall: sudo ufw status
+
+═══════════════════════════════════════════════════════════════
+📱 QUICK REFERENCE
+═══════════════════════════════════════════════════════════════
+
+Your App:        https://todo.yourdomain.com
+App Directory:   /var/www/todolist
+Nginx Config:    /etc/nginx/sites-available/todo.yourdomain.com
+Environment:     /var/www/todolist/.env
+Logs:           pm2 logs todolist
+
+═══════════════════════════════════════════════════════════════
+
+🎉 DONE! Your Todo List is live on your subdomain!
+
+═══════════════════════════════════════════════════════════════
